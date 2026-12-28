@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Iron Shroud</title>
+<meta name="claude:search" content="Iron Shroud is a one-on-one fighting game in the style of arcade versus fighters such as Mortal Kombat. Pick one of six cloaked cyborg warriors, chain punches, kicks and specials, fill a meter for an overdrive, and end the match with a finisher. Pale studio menus, photoreal night arenas, touch, keyboard and gamepad controls.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@500;700;800&family=Saira+Semi+Condensed:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<main id="app">
+  <canvas id="cv" aria-label="Fight arena"></canvas><div id="vig"></div>
+  <section id="hud" hidden>
+    <div class="bars"><div class="side" id="h0"><i class="face"></i><div class="bw"><div class="bar"><s></s><b></b></div><p><strong></strong><em></em></p></div></div>
+      <div id="clock">60</div>
+      <div class="side r" id="h1"><i class="face"></i><div class="bw"><div class="bar"><s></s><b></b></div><p><strong></strong><em></em></p></div></div></div>
+    <div class="mets"><div class="met" id="m0"><b></b><span>Overdrive</span></div><div class="met r" id="m1"><b></b><span>Overdrive</span></div></div>
+    <div class="cmb" id="c0"></div><div class="cmb r" id="c1"></div>
+    <div id="say" aria-live="polite"></div><div id="fh"></div>
+    <button id="pz" aria-label="Pause"><i></i><i></i></button>
+  </section>
+  <section id="touch" hidden>
+    <div id="pad"><i></i></div>
+    <button data-k="x" class="x">Over&shy;drive</button><button data-k="s" class="s">Special</button><button data-k="p" class="p">Punch</button><button data-k="k" class="k">Kick</button><button data-k="b" class="b">Block</button>
+  </section>
+  <section id="title" class="fog"><div id="line"></div>
+    <div class="tl"><h1>Iron Shroud</h1><p id="ld">Loading fighters</p>
+      <nav id="menu" hidden><button data-m="arcade" class="main">Arcade</button><button data-m="cpu">Versus CPU</button><button data-m="two" id="two">Two players</button><button data-m="train">Training</button></nav>
+      <div id="opts" hidden><div class="seg" id="diff" role="group" aria-label="Difficulty"><button>Easy</button><button>Normal</button><button>Hard</button><button>Brutal</button></div><button id="snd" class="txt">Sound on</button><button id="how" class="txt">Controls</button></div></div>
+  </section>
+  <section id="sel" class="fog" hidden>
+    <img id="p0" class="big" alt=""><img id="p1" class="big r" alt="">
+    <header><button id="back" class="txt">Back</button><h2 id="sh">Choose your fighter</h2></header>
+    <div class="info"><h3 id="sn"></h3><p id="sl"></p><dl id="sm"></dl></div>
+    <div class="pick"><div id="tiles"></div><div id="arenas" hidden></div><button id="go" class="main">Fight</button></div>
+  </section>
+  <section id="res" hidden><div class="card"><h2 id="rh"></h2><p id="rp"></p><div id="ladder"></div><nav><button id="r1" class="main"></button><button id="r2"></button><button id="r3">Main menu</button></nav></div></section>
+  <section id="pause" hidden><div class="card"><h2 id="ph">Paused</h2><div id="mv"></div><nav><button id="u1" class="main">Resume</button><button id="u2">Main menu</button></nav></div></section>
+</main>
+<script src="js/data.js"></script><script src="js/engine.js"></script><script src="js/audio.js"></script><script src="js/game.js"></script><script src="js/ui.js"></script>
+</body></html>
