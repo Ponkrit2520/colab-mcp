@@ -1,0 +1,21 @@
+:root { color-scheme: dark; --ink: #f3eadb; --dim: #c9b99f; font: 15px/1.5 "Barlow", "Avenir Next", "Segoe UI", system-ui, sans-serif; color: var(--ink); }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: #1c1510; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#scope, #hud { pointer-events: none; }
+#hud { position: fixed; inset: 0; text-shadow: 0 1px 3px #0009; font-variant-numeric: tabular-nums; }
+#objective { position: absolute; bottom: 4.2%; width: 100%; text-align: center; font-size: 13px; letter-spacing: .2em; }
+#note { position: absolute; bottom: 9%; width: 100%; text-align: center; font-size: 17px; opacity: 0; transition: opacity .35s; }
+#data { position: absolute; right: 28px; bottom: 26px; display: grid; grid-template-columns: auto auto; gap: 1px 14px; font-size: 14px; }
+#data b { font-weight: 600; text-align: right; } #data span { color: var(--dim); }
+#breath { position: absolute; left: 50%; bottom: 14%; width: 160px; height: 3px; margin-left: -80px; background: #0007; opacity: 0; transition: opacity .3s; }
+#breath i { display: block; height: 100%; background: var(--ink); transform-origin: left; }
+#dot { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #fff9; }
+#menu { position: fixed; inset: 0; display: flex; align-items: center; padding: 6vmin 7vmin; overflow: auto; background: linear-gradient(90deg, #1c1510e6 0, #1c1510b0 34%, #1c151000 68%); transition: opacity .4s; }
+#menu.off { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .4s, visibility 0s .4s; }
+#menu > div { max-width: 380px; margin: auto 0; }
+#state { color: var(--dim); } h1 { font-size: 46px; line-height: 1.05; font-weight: 600; margin: 2px 0 12px; text-wrap: balance; } #brief { margin-bottom: 22px; }
+button { font: inherit; font-weight: 600; color: #1c1510; background: #e4c795; border: 0; border-radius: 3px; padding: 11px 30px; cursor: pointer; }
+button:hover { background: #f1dab0; } button:disabled { opacity: .45; cursor: default; } button:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+fieldset { border: 0; padding: 0; margin: 24px 0 18px; display: flex; gap: 18px; } legend { float: left; margin-right: 18px; color: var(--dim); } fieldset label { cursor: pointer; } input { accent-color: #e4c795; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 18px; font-size: 14px; } dt { color: var(--dim); white-space: nowrap; }

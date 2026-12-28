@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Desert Sniper</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<canvas id="view"></canvas><canvas id="scope"></canvas>
+<div id="hud">
+  <div id="objective"></div><div id="note" role="status"></div>
+  <div id="data"></div><div id="breath"><i></i></div><div id="dot"></div>
+</div>
+<section id="menu">
+  <div>
+    <p id="state">Loading terrain</p>
+    <h1>Test range</h1>
+    <p id="brief">One hostile stands by the rocks, about 300 metres out. Lase the range, set your zero, watch the wind.</p>
+    <button id="start" disabled>Start</button>
+    <fieldset id="quality"><legend>Quality</legend></fieldset>
+    <dl id="keys"></dl>
+  </div>
+</section>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
