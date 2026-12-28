@@ -7,7 +7,7 @@
 | Chromium + Playwright | available; WebGPU and WebGL2 both run, on a CPU rasteriser |
 | Blender app | missing; `bpy` 5.3 (Blender as a Python module) installs from PyPI |
 | GPU | **missing**: 60 fps cannot be measured in this container, only on a real machine |
-| Poly Haven, ambientCG, Quaternius, Kenney | blocked by the network policy at the start |
+| Poly Haven, ambientCG, Quaternius, Kenney | blocked at the start; allowed after approval |
 
 ## Architecture
 - Three.js `WebGPURenderer` with TSL node materials: one shader source for WebGPU and the WebGL2 fallback.

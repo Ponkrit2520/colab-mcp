@@ -36,8 +36,8 @@ function material(T) {
   const slope = smoothstep(0.93, 0.72, normalWorldGeometry.y);
   m.colorNode = Fn(() => {
     const a = pick(texture(T.gravel_a, uv).rgb, texture(T.sand_a, uv.mul(0.8)).rgb, texture(T.crack_a, uv.mul(0.72)).rgb).toVar();
-    const lum = texture(T.gravel_a, uv2).g.div(0.137);
-    a.mulAssign(vec3(1.62, 1.75, 1.90));
+    const lum = texture(T.gravel_a, uv2).g.div(0.205);
+    a.mulAssign(vec3(1.30, 1.42, 1.58));
     a.mulAssign(mix(1, lum, mix(0.35, 0.8, far)));
     a.assign(mix(a, mix(vec3(0.39, 0.275, 0.170), vec3(0.60, 0.455, 0.305), mid.r.mul(0.6).add(big.g.mul(0.4))).mul(mix(0.75, 1.2, lum.mul(0.5))), far.mul(0.55)));
     a.mulAssign(mix(vec3(0.98, 0.96, 0.95), vec3(1.50, 1.50, 1.50), smoothstep(0.22, 0.78, big.r.mul(0.5).add(wide.r.mul(0.5)))));

@@ -12,7 +12,7 @@ function rockMaterial(T) {
   const nx = texture(T.rock_n, p.zy).xy.sub(0.5).mul(2), ny = texture(T.rock_n, p.xz).xy.sub(0.5).mul(2), nz = texture(T.rock_n, p.xy).xy.sub(0.5).mul(2);
   const nn = normalize(n.add(vec3(0, nx.y, nx.x).mul(k.x)).add(vec3(ny.x, 0, ny.y).mul(k.y)).add(vec3(nz.x, nz.y, 0).mul(k.z)));
   const pack = tri(T.rock_m), dust = smoothstep(0.55, 0.92, nn.y.add(texture(T.noise, positionWorld.xz.div(3)).g.sub(0.5).mul(0.7))).mul(0.62);
-  m.colorNode = Fn(() => { const a = tri(T.rock_a).rgb.mul(1.42).mul(mix(vec3(0.80, 0.80, 0.82), vec3(1.14, 1.16, 1.17), vc.g)); return mix(a, vec3(0.52, 0.395, 0.265), dust).mul(mix(0.55, 1, vc.r)); })();
+  m.colorNode = Fn(() => { const a = tri(T.rock_a).rgb.mul(1.22).mul(mix(vec3(0.80, 0.80, 0.82), vec3(1.14, 1.16, 1.17), vc.g)); return mix(a, vec3(0.52, 0.395, 0.265), dust).mul(mix(0.55, 1, vc.r)); })();
   m.aoNode = pack.r.mul(vc.r); m.roughnessNode = mix(pack.g, float(0.95), dust);
   m.normalNode = cameraViewMatrix.mul(vec4(nn, 0)).xyz.normalize();
   return tame(m);

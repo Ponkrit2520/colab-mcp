@@ -68,7 +68,7 @@ addEventListener('resize', resize);
 
 // ---------- player ----------
 const P = { pos: V(0, heightAt(0, 0), 0), yaw: 0, pitch: -0.035, body: 0, vel: V(0, 0, 0), stance: 0, zoom: 6, zero: 300, breath: 1, holding: false, winded: 0, bolt: 0, recoil: 0, recoilYaw: 0, range: null, swayT: 0, eye: 1.62, step: 0 }, keys = new Set();
-let playing = false, bullet = null, zeroA = zeroAngle(P.zero), scopeOpen = 0, magApplied = 0, boltAt = 0;
+const bullets = []; let playing = false, zeroA = zeroAngle(P.zero), scopeOpen = 0, magApplied = 0, boltAt = 0;
 const remaining = () => hostiles.filter((h) => !h.dying).length, objective = () => { const n = remaining(); hud.objective(n ? `${n} HOSTILE${n > 1 ? 'S' : ''} REMAINING` : 'AREA CLEAR'); };
 const setScope = (v) => { if (v === scoped) return; scoped = v; sfx.click(); player.want.aim = v ? 1 : 0; scopeOpen = 0; focus.d = P.range ?? 300; magApplied = 0; };
 const lookDir = (out = V(0, 0, 0)) => { const a = P.yaw + sway.x + P.recoilYaw, b = P.pitch + sway.y + P.recoil; return out.set(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)); }, sway = { x: 0, y: 0 };
@@ -77,17 +77,19 @@ function castRay(o, d, max = 2000) { let a = o.clone(), s = 4; for (let t = 0; t
 function lase() { const h = castRay(eyePos(), lookDir()); P.range = h ? Math.round(h.dist) : null; if (h) { focus.d = h.dist; magApplied = 0; } hud.note(h ? `${P.range} m` : 'No return'); sfx.click(); }
 function setZero(d) { const z = clamp(P.zero + d, 100, 1000); if (z === P.zero) return; P.zero = z; zeroA = zeroAngle(z); sfx.click(); }
 function fire() {
-  if (!playing || bullet || P.bolt > 0) return; if (!scoped) { hud.note('Scope in to fire (right mouse or Q)'); return; }
+  if (!playing || P.bolt > 0) return; if (!scoped) { hud.note('Scope in to fire (right mouse or Q)'); return; }
   const o = eyePos(), d = lookDir(), right = V(-Math.cos(P.yaw), 0, Math.sin(P.yaw)), up = right.clone().cross(d).normalize(), v = d.clone().multiplyScalar(Math.cos(zeroA)).addScaledVector(up, Math.sin(zeroA)).multiplyScalar(LOAD.v0); o.addScaledVector(up, -LOAD.sightHeight);
-  bullet = { x: o.x, y: o.y, z: o.z, vx: v.x, vy: v.y, vz: v.z, t: 0, acc: 0, from: o.clone(), path: [] }; P.bolt = 1.5; boltAt = 0.55; P.kickV = 0.55; uFlash.value = 1; player.kick = 1; sfx.shot();
+  bullets.push({ x: o.x, y: o.y, z: o.z, vx: v.x, vy: v.y, vz: v.z, t: 0, acc: 0, from: o.clone() }); P.bolt = 1.5; boltAt = 0.55; P.kickV = 0.55; uFlash.value = 1; player.kick = 1; sfx.shot();
 }
 const bolt = V(0, 0, 0), bolt2 = V(0, 0, 0);
-function flyBullet(dt) {
-  const b = bullet; b.acc += dt;
-  while (b.acc >= STEP) { b.acc -= STEP; bolt.set(b.x, b.y, b.z); stepBullet(b, wind); bolt2.set(b.x, b.y, b.z); if (!(b.n = (b.n | 0) + 1) || b.n % 8 === 0) b.path.push(bolt2.clone()); const h = trace(bolt, bolt2, nature.colliders, hostiles); if (h) { land(h, b); return; } if (b.t > 5) { G.lastShot = { kind: 'lost' }; bullet = null; return; } }
+/** Advances one round; returns true once it has landed or left the area. */
+function flyBullet(b, dt) {
+  b.acc += dt;
+  while (b.acc >= STEP) { b.acc -= STEP; bolt.set(b.x, b.y, b.z); stepBullet(b, wind); bolt2.set(b.x, b.y, b.z); const h = trace(bolt, bolt2, nature.colliders, hostiles); if (h) { land(h, b); return true; } if (b.t > 5) { G.lastShot = { kind: 'lost' }; return true; } }
+  return false;
 }
 function land(h, b) {
-  bullet = null; const dist = b.from.distanceTo(h.point); G.lastShot = { kind: h.kind, part: h.part, dist, t: b.t, point: h.point.toArray(), speed: Math.hypot(b.vx, b.vy, b.vz) }; sfx.impact(dist, h.kind);
+  const dist = b.from.distanceTo(h.point); G.lastShot = { kind: h.kind, part: h.part, dist, t: b.t, point: h.point.toArray(), speed: Math.hypot(b.vx, b.vy, b.vz) }; sfx.impact(dist, h.kind);
   if (h.kind === 'body') { fx.impact(h.point, h.normal.clone().negate(), [0.34, 0.22, 0.17], 0.16); h.soldier.hp = (h.soldier.hp ?? 100) - { head: 200, torso: 120, limb: 55 }[h.part]; if (h.soldier.hp <= 0) { const f = V(Math.sin(h.soldier.group.rotation.y), 0, Math.cos(h.soldier.group.rotation.y)); h.soldier.fallDir = f.dot(h.normal) > 0 ? 1 : -1; h.soldier.dying = true; hud.note(`${h.part === 'head' ? 'Head shot' : 'Target down'}, ${Math.round(dist)} m, ${b.t.toFixed(2)} s flight`, 4); } else hud.note('Hit, target wounded'); objective(); }
   else { fx.impact(h.point, h.normal, h.kind === 'rock' ? [0.62, 0.55, 0.47] : [0.62, 0.47, 0.32], 1.25); const c = hostiles.find((s) => !s.dying); if (c) { const o = b.from, t = c.group.position.clone().add(V(0, 1.2, 0)), d = t.clone().sub(o).normalize(), at = h.point.clone().sub(o), miss = at.sub(d.clone().multiplyScalar(at.dot(d))); if (miss.length() < 12) hud.note(miss.y < -1.2 ? 'Miss, low' : miss.y > 1.2 ? 'Miss, high' : 'Miss'); } }
 }
@@ -121,7 +123,7 @@ function step(dt) {
   P.holding = scoped && shift && P.breath > 0 && !P.winded; P.breath = clamp(P.breath + dt * (P.holding ? -0.17 : 0.13), 0, 1); if (P.breath <= 0) P.winded = 2.5; P.winded = Math.max(0, P.winded - dt); P.swayT += dt * (P.winded ? 1.8 : 1);
   const amp = [1.55, 0.85, 0.32][P.stance] * 0.001 * (P.holding ? 0.13 : 1) * (P.winded ? 1.8 : 1) * (1 + sp * 2.2), q = P.swayT; P.amp = damp(P.amp ?? amp, amp, 5, dt); sway.x = scoped ? P.amp * (Math.sin(q * 0.9) + 0.45 * Math.sin(q * 2.3 + 1)) : 0; sway.y = scoped ? P.amp * (1.1 * Math.sin(q * 1.25 + 0.6) + 0.4 * Math.sin(q * 3.1)) : 0;
   P.kickV = (P.kickV || 0) * Math.exp(-dt * 16); P.recoil = damp(P.recoil + P.kickV * dt, 0, 3.2, dt); P.recoilYaw = damp(P.recoilYaw - P.kickV * dt * 0.22, 0, 3.2, dt); uFlash.value *= Math.exp(-dt * 30); if (P.bolt > 0) P.bolt -= dt; if (boltAt > 0 && (boltAt -= dt) <= 0) sfx.bolt();
-  if (bullet) flyBullet(dt); fx.update(dt); hud.tick(dt); P.eye = damp(P.eye, [1.62, 1.12, 0.36][P.stance], 6, dt); scopeOpen = damp(scopeOpen, scoped ? 1 : 0, 9, dt); placeCamera(dt); 
+  for (let i = bullets.length - 1; i >= 0; i--) if (flyBullet(bullets[i], dt)) bullets.splice(i, 1); fx.update(dt); hud.tick(dt); P.eye = damp(P.eye, [1.62, 1.12, 0.36][P.stance], 6, dt); scopeOpen = damp(scopeOpen, scoped ? 1 : 0, 9, dt); placeCamera(dt); 
   if (playing) { const w = Math.hypot(wind.x, wind.z), a = Math.atan2(wind.x, wind.z) - P.yaw, cross = w * Math.sin(a), side = cross > 0 ? 'right to left' : 'left to right'; hud.data([...(scoped ? [['Zoom', P.zoom.toFixed(1) + '×']] : []), ['Zero', P.zero + ' m'], ['Range', P.range ? P.range + ' m' : 'not lased'], ['Crosswind', Math.abs(cross).toFixed(1) + ' m/s ' + side]]); hud.breath(P.breath, scoped && (P.holding || P.breath < 1)); }
 }
 function placeCamera(dt) {
@@ -141,7 +143,7 @@ function placeCamera(dt) {
 const shotRT = params.has('offscreen') ? new THREE.RenderTarget(innerWidth, innerHeight, { depthBuffer: false }) : null;
 const render = () => { if (shotRT) renderer.setRenderTarget(shotRT); pipe.render(); };
 const readFrame = async () => { const w = shotRT.width, h = shotRT.height, d = await renderer.readRenderTargetPixelsAsync(shotRT, 0, 0, w, h), row = Math.ceil(w * 4 / 256) * 256, o = new Uint8ClampedArray(w * h * 4), s = d.length >= row * (h - 1) + w * 4 ? row : w * 4; for (let y = 0; y < h; y++) o.set(d.subarray(y * s, y * s + w * 4), y * w * 4); const c = new OffscreenCanvas(w, h); c.getContext('2d').putImageData(new ImageData(o, w, h), 0, 0); const f = new FileReader(), b = await c.convertToBlob(); return new Promise((r) => { f.onload = () => r(f.result); f.readAsDataURL(b); }); };
-const G = window.G = { step, render, readFrame, P, player, hostiles, renderer, scene, camera, nature, keys, fire, lase, setScope, setZero, wind, backend, focus, uBokeh, uRange, lastShot: null, resetTarget, get bullet() { return bullet; }, begin };
+const G = window.G = { step, render, readFrame, P, player, hostiles, renderer, scene, camera, nature, keys, fire, lase, setScope, setZero, wind, backend, focus, uBokeh, uRange, lastShot: null, resetTarget, bullets, begin };
 function begin() { playing = true; el.menu.classList.add('off'); hud.show(true); objective(); }
 
 resize(); hud.show(false); hud.scope(false); placeCamera(0); step(1 / 60);

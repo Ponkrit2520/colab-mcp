@@ -8,10 +8,10 @@ const PRESETS = {
 let stored = null;
 try { stored = localStorage.getItem('sniper.quality'); } catch { /* storage can be blocked */ }
 const asked = params.get('q') ?? stored;
-export const qualityName = PRESETS[asked] ? asked : 'high';
+export const qualityName = PRESETS[asked] ? asked : 'medium';
 export const Q = { ...PRESETS[qualityName] };
 export function setQuality(name) {
-  try { localStorage.setItem('sniper.quality', name); } catch { /* ignore */ }
+  try { localStorage.setItem('sniper.quality', name); if (!params.has('q')) { location.reload(); return; } } catch { /* fall back to the address bar */ }
   const u = new URL(location.href); u.searchParams.set('q', name); location.href = u;
 }
 for (const k in Q) if (params.has(k)) Q[k] = typeof Q[k] === 'boolean' ? params.get(k) === '1' : Number(params.get(k));      // per-setting overrides, e.g. `&ao=0`

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Desert Sniper</title>
+<meta name="claude:search" content="A playable first-stage test of a realistic desert sniper game. The player moves a soldier in a ghillie suit in third person, looks through a mil-dot scope, reads range and wind, and takes a long shot at one hostile. 3D shooter, marksman game, Three.js, WebGPU.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="./src/style.css">
 </head>
@@ -22,6 +23,10 @@
     <dl id="keys"></dl>
   </div>
 </section>
+<script>
+  { const fail = (m) => { const s = document.getElementById('state'); if (document.getElementById('start').disabled) s.textContent = 'Could not start: ' + m; };
+    addEventListener('error', (e) => fail(e.message || 'a file did not load')); addEventListener('unhandledrejection', (e) => fail(e.reason?.message || e.reason)); }
+</script>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>
