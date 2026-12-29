@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Spread scanner</title>
-<meta name="claude:search" content="A stock and options scanner for in-the-money call debit spreads. It scores a list of tickers on five trend, pullback and volatility checks, finds three spreads for the chosen stock from live option quotes, and compares midpoint cost with the worst quoted fill, and warns about earnings dates. Includes a payoff table, contract calculator and a backtest of the score. Pale ice and dark ink with pink accents.">
+<meta name="claude:search" content="A stock and options scanner for in-the-money call debit spreads. It scores a list of tickers on five trend, pullback and volatility checks, finds three spreads for the chosen stock from live option quotes, and compares midpoint cost with the worst quoted fill, and warns about earnings dates. Includes a payoff table, contract calculator, results of finished simulated trades and a backtest of the score. Pale ice and dark ink with pink accents.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500&display=swap">
 <style>
@@ -35,6 +35,7 @@ th{font-size:13px;font-weight:600;color:var(--mute)}th:first-child,td:first-chil
 <div class="cols"><section aria-label="Scoreboard"><div class="board"><table><thead><tr><th>Stock</th><th>Price</th><th>Score</th><th title="Above 20-day average">20d</th><th title="Above 100-day average">100d</th><th title="Above last week's close">Week</th><th title="4-hour RSI under 40 while above the 100-day average">Dip</th><th title="14-day ATR below 50-day ATR">Calm</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p class="m">20d and 100d: above that moving average. Week: above last week's close. Dip: 4-hour RSI(14) under 40 while above the 100-day average. Calm: 14-day ATR below 50-day. The RSI and ATR settings are my choice; the training slides do not give them.</p></section>
 <section id="trade" aria-live="polite"><h2>Choose a stock</h2><p>Its spreads appear here.</p></section></div></header>
+<section class="w" id="pt" hidden></section>
 <div class="band"><section class="w" id="bt"></section></div>
 <footer class="w m">Educational tool. It places no orders. Prices and quotes come from Alpaca, earnings dates from Webull. Expected dates can change. Model odds are estimates, not promises.</footer>
 <script>
@@ -62,15 +63,30 @@ async function scan(){if(busy)return;if(!mcp){$("status").textContent="Live data
 busy=true;$("scan").disabled=true;$("status").textContent="Loading prices…";try{const s=list();store("tickers",s.join(" "));daily=await bars(s,"1Day",230);$("status").textContent="Loading 4-hour bars…";const h=await bars(s,"4Hour",60);
 board=s.map(x=>score(x,daily[x],h[x])).filter(Boolean).sort((a,b)=>b.n-a.n||b.k[4]-a.k[4]||a.sym.localeCompare(b.sym));draw();const miss=s.length-board.length;
 $("status").textContent=`${board.length} stocks scored, prices to ${board[0]?.date||"–"}. Scanned ${new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}.`+(miss?` ${miss} skipped for lack of history.`:"");
-if(board.length)open(board.some(x=>x.sym===cur)?cur:board[0].sym)}catch(e){$("status").textContent=fail(e)}busy=false;$("scan").disabled=false}
+if(board.length)open(board.some(x=>x.sym===cur)?cur:board[0].sym)}catch(e){$("status").textContent=fail(e)}busy=false;$("scan").disabled=false;if(board.length)await paper()}
 function draw(){$("rows").replaceChildren(...board.map(r=>{const tr=el("tr",null,r.sym===cur?"on":"");const b=el("button",r.sym);b.onclick=()=>open(r.sym);const td=el("td");td.append(b);tr.append(td,el("td",r.p.toFixed(2)),el("td",r.n+"/5","y"),...r.k.map(x=>el("td",x?"Yes":"No",x?"y":"n")));return tr}))}
 function occ(o,q){const m=o.match(/(\d{2})(\d{2})(\d{2})C(\d{8})$/);return m&&q.latestQuote?.bp>0&&q.latestQuote.ap>0&&{exp:`20${m[1]}-${m[2]}-${m[3]}`,k:+m[4]/1000,b:q.latestQuote.bp,a:q.latestQuote.ap,d:q.greeks?.delta,t:q.latestQuote.t}}
 function find(q,p,[lo,hi,d0,d1]){let best=null;const now=Date.parse(iso(0));for(const s of q){const dte=Math.round((Date.parse(s.exp)-now)/864e5),cu=(1-s.k/p)*100;if(dte<d0||dte>d1||cu<lo||cu>hi)continue;
 for(const l of q){const w=s.k-l.k;if(l.exp!==s.exp||w<p*.007||w>Math.max(p*.035,1))continue;const mid=(l.a+l.b-s.a-s.b)/2,worst=Math.min(l.a-s.b,w*9);if(mid<w*.4||mid>w*.97)continue;
 const c=(worst-mid)/w+Math.abs(cu-(lo+hi)/2)/(hi-lo)*.5;if(!best||c<best.c)best={c,s,l,w,mid,worst,dte,cu:cu/100}}}return best}
 async function earnings(sym){try{const d=await call("get_stock_earnings_calendar",{symbol:sym,category:"US_STOCK"},"Webull");const a=Array.isArray(d)?d:d.result||[],n=a.map(x=>x.expected_publish_date).filter(x=>x>=iso(0)).sort()[0];return{date:n||null}}catch{return{err:true}}}
+async function chain(sym,p,live=()=>true){const q=[];let tok;for(let i=0;i<5;i++){const a={underlying_symbol:sym,type:"call",expiration_date_gte:iso(10),expiration_date_lte:iso(40),strike_price_gte:+(p*.86).toFixed(2),strike_price_lte:+(p*.99).toFixed(2),limit:1000};if(tok)a.page_token=tok;const d=await call("get_option_chain",a);if(!live())return null;q.push(...Object.entries(d.snapshots||{}).map(([o,x])=>occ(o,x)).filter(Boolean));tok=d.next_page_token;if(!tok)break}return q}
+// Paper trades: recorded silently, shown only once they have settled. No orders are sent anywhere.
+const PAPER={style:"Balanced",top:5,freshMin:20};
+async function paper(){let db;try{db=await window.claude?.use?.("db")}catch{}if(!db)return;try{
+const col=db.collection("paper"),snap=await col.get();if(snap.metadata?.fromCache)return;const all=snap.docs.map(d=>({id:d.id,...d.data()})),today=iso(0);results(all);
+for(const t of all.filter(t=>!t.done&&t.exp<today))try{const o={symbols:t.sym,timeframe:"1Day",start:t.day+"T00:00:00Z",end:t.exp+"T23:59:59Z",limit:100},[a,b]=await Promise.all(["raw","split"].map(adjustment=>call("get_stock_bars",{...o,adjustment}).then(d=>d.bars?.[t.sym]||[])));
+const z=a.at(-1),y=b.at(-1);if(!z||z.t.slice(0,10)!==t.exp||a.length!==b.length)continue;
+const split=Math.abs(a[0].c/b[0].c/(z.c/y.c)-1)>.01,val=Math.max(0,Math.min(t.short-t.long,z.c-t.long)),up={done:true,split,close:z.c,value:val};await db.doc("paper/"+t.id).update(up);Object.assign(t,up)}catch(e){console.warn("settle",t.id,e)}
+results(all);const held=new Set(all.filter(t=>!t.done).map(t=>t.sym));if(all.some(t=>t.day===today))return;
+for(const r of board.slice(0,PAPER.top)){if(held.has(r.sym))continue;const x=find(await chain(r.sym,r.p),r.p,STY[PAPER.style]);if(!x||Math.min(...[x.s.t,x.l.t].map(Date.parse))<Date.now()-PAPER.freshMin*6e4)continue;
+await db.doc(`paper/${today}_${r.sym.replace(".","-")}`).set({sym:r.sym,day:today,exp:x.s.exp,long:x.l.k,short:x.s.k,mid:+x.mid.toFixed(4),worst:+x.worst.toFixed(4),price:r.p,score:r.n,delta:x.s.d??null,done:false})}}catch(e){console.warn("paper",e)}}
+function results(all){const B=$("pt"),d=all.filter(t=>t.done&&!t.split).sort((a,b)=>b.exp.localeCompare(a.exp)||a.sym.localeCompare(b.sym));B.hidden=!d.length;if(!d.length)return;
+const sum=k=>d.reduce((a,t)=>a+(t.value-t[k])*100,0),full=d.filter(t=>t.close>=t.short).length,f=el("div",null,"facts");for(const[a,b]of[["Finished trades",d.length],["Paid in full",`${full} of ${d.length}`],["Total if filled at midpoint",usd(sum("mid"),0)],["Total at worst quoted fill",usd(sum("worst"),0)]]){const e=el("div");e.append(el("span",a),el("div",b,"big"));f.append(e)}
+const t=el("table"),row=(c,k)=>{const e=el("tr");e.append(...c.map(x=>el(k,x)));t.append(e);return e};row(["Stock","Score","Spread","Expired","Close","Midpoint","Worst fill"],"th");for(const x of d){const m=(x.value-x.mid)*100,w=(x.value-x.worst)*100,e=row([x.sym,x.score+"/5",`${x.long}/${x.short}`,x.exp.slice(5),x.close.toFixed(2),usd(m,0),usd(w,0)],"td");if(m<0)e.children[5].className="n";if(w<0)e.children[6].className="n"}
+const sc=el("div",null,"scroll");sc.append(t);B.replaceChildren(el("h2","Paper trade results"),f,sc,el("p","One contract each, Balanced style, held to expiration, before fees. Simulated only."+(d.length<30?" Fewer than 30 finished trades is too few to judge the strategy.":""),"m"))}
 async function open(sym){cur=sym;earn=null;draw();const me=++seq,ep=earnings(sym),T=$("trade"),r=board.find(x=>x.sym===sym);T.replaceChildren(el("h2",sym),el("p","Loading option quotes…"));
-try{let q=[],tok;for(let i=0;i<5;i++){const a={underlying_symbol:sym,type:"call",expiration_date_gte:iso(10),expiration_date_lte:iso(40),strike_price_gte:+(r.p*.86).toFixed(2),strike_price_lte:+(r.p*.99).toFixed(2),limit:1000};if(tok)a.page_token=tok;const d=await call("get_option_chain",a);if(me!==seq)return;q.push(...Object.entries(d.snapshots||{}).map(([o,x])=>occ(o,x)).filter(Boolean));tok=d.next_page_token;if(!tok)break}
+try{const q=await chain(sym,r.p,()=>me===seq);if(!q)return;
 earn=await ep;if(me!==seq)return;picks=Object.fromEntries(Object.entries(STY).map(([k,v])=>[k,find(q,r.p,v)]));show()}catch(e){if(me===seq)T.replaceChildren(el("h2",sym),el("p",fail(e)))}}
 function hist(sym,cu,dte){const c=(daily[sym]||[]).map(x=>x.c),n=Math.max(1,Math.round(dte*5/7));let k=0,t=0;for(let i=0;i+n<c.length;i++){t++;if(c[i+n]/c[i]>=1-cu)k++}return t>30?k/t:null}
 function show(){const T=$("trade"),r=board.find(x=>x.sym===cur),x=picks[sty];const h=el("div",null,"row");h.append(el("h2",`${cur} at ${usd(r.p)}`));const tabs=el("div",null,"row");for(const k in STY){const b=el("button",k);b.setAttribute("aria-pressed",k===sty);b.onclick=()=>{sty=k;show()};tabs.append(b)}

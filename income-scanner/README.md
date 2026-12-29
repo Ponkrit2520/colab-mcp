@@ -5,3 +5,5 @@
 - `massive_sql.py`: the same test as one SQLite query for a Massive workspace.
 
 The backtest uses spread values at expiration, not historical option quotes.
+
+The page also paper trades silently: on the first market-hours scan of each day it records a Balanced spread for the five top-scoring stocks in the artifact's `db` (`paper` collection, owner only). Nothing is shown until a trade has expired and settled. No orders are sent to any broker.
