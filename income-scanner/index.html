@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Spread scanner</title>
-<meta name="claude:search" content="A stock and options scanner for in-the-money call debit spreads. It scores a list of tickers on five trend, pullback and volatility checks, finds three spreads for the chosen stock from live option quotes, and compares midpoint cost with the worst quoted fill. Includes a payoff table, contract calculator and a backtest of the score. Pale ice and dark ink with pink accents.">
+<meta name="claude:search" content="A stock and options scanner for in-the-money call debit spreads. It scores a list of tickers on five trend, pullback and volatility checks, finds three spreads for the chosen stock from live option quotes, and compares midpoint cost with the worst quoted fill, and warns about earnings dates. Includes a payoff table, contract calculator and a backtest of the score. Pale ice and dark ink with pink accents.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500&display=swap">
 <style>
@@ -22,11 +22,11 @@ th{font-size:13px;font-weight:600;color:var(--mute)}th:first-child,td:first-chil
 .board button{border:0;padding:4px 0;font-weight:600;text-decoration:underline;text-underline-offset:3px}tr.on{background:var(--soft)}
 .y{font-weight:600}.n{color:var(--hot)}
 .zone{position:relative;margin:56px 0 44px}.bar{display:flex;height:88px;color:#06222e;font-size:14px;font-weight:600}.bar div{display:grid;place-items:center;text-align:center;overflow:hidden}
-.l{background:#ff2e7e}.b{background:#ffb3d0}.g{background:#7fd0e6}
+.l{background:#ff2e7e}.b{background:#ffb3d0}.bar .g{background:#7fd0e6;place-items:end start;padding:8px}
 .pin{position:absolute;font-size:14px;transform:translateX(-50%);white-space:nowrap}.pin.t{top:-28px}.pin.u{bottom:-28px}.pin.t::after{content:"";position:absolute;left:50%;top:26px;height:92px;border-left:2.5px solid #06222e}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:20px;margin:18px 0}.facts span{display:block;font-size:14px;color:var(--mute)}
 .hb{display:grid;grid-template-columns:110px 1fr 60px;gap:10px;align-items:center;margin:7px 0;font-size:15px}.hb i{display:block;height:22px;background:var(--ink)}.hb.hi i{background:var(--fill)}
-@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}.board{max-height:420px}}@media(max-width:600px){table{font-size:13px}}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}.board{max-height:420px}}@media(max-width:600px){table{font-size:13px}.board th,.board td{padding-inline:2px}}
 </style></head><body>
 <header class="w"><h1>Spread scanner</h1>
 <p>Scores each stock on five checks, then prices in-the-money call spreads from Alpaca quotes. Pick a ticker to see its trades.</p>
@@ -36,18 +36,18 @@ th{font-size:13px;font-weight:600;color:var(--mute)}th:first-child,td:first-chil
 <p class="m">20d and 100d: above that moving average. Week: above last week's close. Dip: 4-hour RSI(14) under 40 while above the 100-day average. Calm: 14-day ATR below 50-day. The RSI and ATR settings are my choice; the training slides do not give them.</p></section>
 <section id="trade" aria-live="polite"><h2>Choose a stock</h2><p>Its spreads appear here.</p></section></div></header>
 <div class="band"><section class="w" id="bt"></section></div>
-<footer class="w m">Educational tool. It places no orders. It does not know earnings dates: check the calendar before any trade. Model odds are estimates, not promises.</footer>
+<footer class="w m">Educational tool. It places no orders. Prices and quotes come from Alpaca, earnings dates from Webull. Expected dates can change. Model odds are estimates, not promises.</footer>
 <script>
 {
-const BT=/*BT*/null/*END*/;
+const BT={"title": "The score did not pick better trades", "lead": "From May 2022 to December 2026, Balanced spreads on 40 large US stocks paid in full 72.7% of the time, against a target of about 80%. Stocks scoring 4 or 5 did the same: 72.8%.", "bars": [["All stocks", 0.727, 0], ["Score 0", 0.721, 0], ["Score 1", 0.728, 0], ["Score 2", 0.724, 0], ["Score 3", 0.729, 0], ["Score 4", 0.725, 1], ["Score 5*", 0.857, 1]], "tableTitle": "Full-profit rate against the slides' targets", "table": [["Style", "Target", "2022–26", "2013–18", "Average return, 2022–26"], ["Conservative", "90%+", "83.2%", "90.4%", "−3.5%"], ["Balanced", "~80%", "72.7%", "81.6%", "−3.7%"], ["Aggressive", "~70%", "67.9%", "74.5%", "+5.5%"]], "notes": ["*Score 5 came up only 35 times in 9,044 Balanced samples. That is too few to trust. In 2013–2018, with 626 samples, score 5 paid in full 79.6% of the time, below the 81.6% average.", "The average return assumes you always get the middle of the slides' advertised return range (12.5%, 25% and 42.5%) with no fees. At the low end of the Aggressive range, 35%, the gain disappears. Balanced lost money on average in 2022, 2023, 2025 and 2026, and gained about 2% in 2024."], "method": "Method: every fifth trading day, buy at the next close, spread 2% of the stock price wide, held 24, 17 or 10 trading days, cushion 7.5%, 3.75% or 2%. Results use the spread's value at expiration, not historical option prices, so they cannot show what each trade would have cost. The 2022–26 stocks were hand-picked across sectors (Massive data). The 2013–18 test used about 500 S&P 500 stocks. The dip check uses a daily RSI in place of the 4-hour one."};
 const S="Alpaca Live MCP",$=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
 const DEF="AAPL MSFT NVDA AMZN GOOGL META AVGO AMD INTC MU CSCO ORCL PLTR TSLA NFLX DIS JPM BAC C WFC GS MS SCHW V MA PYPL XOM CVX COP SLB JNJ PFE MRK ABBV UNH LLY BMY CVS KO PEP WMT COST TGT HD LOW NKE SBUX MCD CAT DE BA GE UPS F GM T VZ UBER SPY QQQ";
 const STY={Conservative:[5,10,30,40,"10–15%","90%+"],Balanced:[2.5,5,20,30,"20–30%","~80%"],Aggressive:[1,3,10,20,"35–50%","~70%"]};
-let mcp,board=[],cur=null,sty="Balanced",picks={},qty=1,daily={},seq=0,busy=false;
+let mcp,board=[],cur=null,sty="Balanced",picks={},earn=null,qty=1,daily={},seq=0,busy=false;
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}};
 const usd=(x,d=2)=>(x<0?"−":"")+"$"+Math.abs(x).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}),pct=(x,d=0)=>(x*100).toFixed(d).replace("-","−")+"%";
 const iso=d=>new Date(Date.now()+d*864e5).toLocaleDateString("en-CA",{timeZone:"America/New_York"});
-async function call(tool,input){const r=await mcp.callTool(S,tool,input);let p=r.payload??r;if(typeof p==="string")p=JSON.parse(p);return p.data??p}
+async function call(tool,input,srv=S){const r=await mcp.callTool(srv,tool,input);let p=r.payload??r;if(typeof p==="string")p=JSON.parse(p);return p.data??p}
 const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
 function wild(a,n){let v=mean(a.slice(0,n));for(const x of a.slice(n))v+=(x-v)/n;return v}
 function rsi(c,n=14){const d=c.slice(1).map((x,i)=>x-c[i]);if(d.length<n)return NaN;const u=wild(d.map(x=>Math.max(x,0)),n),l=wild(d.map(x=>Math.max(-x,0)),n);return u+l?100*u/(u+l):50}
@@ -68,9 +68,10 @@ function occ(o,q){const m=o.match(/(\d{2})(\d{2})(\d{2})C(\d{8})$/);return m&&q.
 function find(q,p,[lo,hi,d0,d1]){let best=null;const now=Date.parse(iso(0));for(const s of q){const dte=Math.round((Date.parse(s.exp)-now)/864e5),cu=(1-s.k/p)*100;if(dte<d0||dte>d1||cu<lo||cu>hi)continue;
 for(const l of q){const w=s.k-l.k;if(l.exp!==s.exp||w<p*.007||w>Math.max(p*.035,1))continue;const mid=(l.a+l.b-s.a-s.b)/2,worst=Math.min(l.a-s.b,w*9);if(mid<w*.4||mid>w*.97)continue;
 const c=(worst-mid)/w+Math.abs(cu-(lo+hi)/2)/(hi-lo)*.5;if(!best||c<best.c)best={c,s,l,w,mid,worst,dte,cu:cu/100}}}return best}
-async function open(sym){cur=sym;draw();const me=++seq,T=$("trade"),r=board.find(x=>x.sym===sym);T.replaceChildren(el("h2",sym),el("p","Loading option quotes…"));
+async function earnings(sym){try{const d=await call("get_stock_earnings_calendar",{symbol:sym,category:"US_STOCK"},"Webull");const a=Array.isArray(d)?d:d.result||[],n=a.map(x=>x.expected_publish_date).filter(x=>x>=iso(0)).sort()[0];return{date:n||null}}catch{return{err:true}}}
+async function open(sym){cur=sym;earn=null;draw();const me=++seq,ep=earnings(sym),T=$("trade"),r=board.find(x=>x.sym===sym);T.replaceChildren(el("h2",sym),el("p","Loading option quotes…"));
 try{let q=[],tok;for(let i=0;i<5;i++){const a={underlying_symbol:sym,type:"call",expiration_date_gte:iso(10),expiration_date_lte:iso(40),strike_price_gte:+(r.p*.86).toFixed(2),strike_price_lte:+(r.p*.99).toFixed(2),limit:1000};if(tok)a.page_token=tok;const d=await call("get_option_chain",a);if(me!==seq)return;q.push(...Object.entries(d.snapshots||{}).map(([o,x])=>occ(o,x)).filter(Boolean));tok=d.next_page_token;if(!tok)break}
-picks=Object.fromEntries(Object.entries(STY).map(([k,v])=>[k,find(q,r.p,v)]));show()}catch(e){if(me===seq)T.replaceChildren(el("h2",sym),el("p",fail(e)))}}
+earn=await ep;if(me!==seq)return;picks=Object.fromEntries(Object.entries(STY).map(([k,v])=>[k,find(q,r.p,v)]));show()}catch(e){if(me===seq)T.replaceChildren(el("h2",sym),el("p",fail(e)))}}
 function hist(sym,cu,dte){const c=(daily[sym]||[]).map(x=>x.c),n=Math.max(1,Math.round(dte*5/7));let k=0,t=0;for(let i=0;i+n<c.length;i++){t++;if(c[i+n]/c[i]>=1-cu)k++}return t>30?k/t:null}
 function show(){const T=$("trade"),r=board.find(x=>x.sym===cur),x=picks[sty];const h=el("div",null,"row");h.append(el("h2",`${cur} at ${usd(r.p)}`));const tabs=el("div",null,"row");for(const k in STY){const b=el("button",k);b.setAttribute("aria-pressed",k===sty);b.onclick=()=>{sty=k;show()};tabs.append(b)}
 T.replaceChildren(h,tabs);if(!x){T.append(el("p","No spread with usable two-sided quotes fits this style right now. Try another style or stock."));return}
@@ -78,6 +79,7 @@ const lo=x.l.k-x.w*2.2,hi=r.p+(r.p-x.s.k)*.9+x.w*.5,at=v=>Math.max(6,Math.min(94
 const z=el("div",null,"zone"),bar=el("div",null,"bar");for(const[c,t,w]of[["l","Full loss",raw(x.l.k)],["b","Partial",raw(x.s.k)-raw(x.l.k)],["g","Full profit",100-raw(x.s.k)]]){const d=el("div",t,c);d.style.width=w+"%";bar.append(d)}
 const pin=(c,v,t)=>{const p=el("span",t,"pin "+c);p.style.left=at(v)+"%";return p};z.append(bar,pin("t",r.p,"Now "+usd(r.p)),pin("u",x.s.k,"Line "+usd(x.s.k)));T.append(z);
 T.append(el("h3",`Buy the ${usd(x.l.k)} call, sell the ${usd(x.s.k)} call`),el("p",`Expires ${x.s.exp} (${x.dte} days). The stock can fall ${pct(x.cu,1)} and still pay in full.`));
+T.append(earn?.date?(earn.date<=x.s.exp?el("p",`Earnings expected ${earn.date}, before this trade expires. A gap could go straight through the cushion.`,"n"):el("p",`Next earnings expected ${earn.date}, after this trade expires.`)):el("p",earn?.err?"Earnings date unavailable: the Webull connector did not answer. Check the calendar yourself.":"Webull lists no upcoming earnings date for this symbol."));
 const roi=c=>c>=x.w?"No profit":pct(x.w/c-1),ta=el("table");const row=(a,b,c,t="td")=>{const e=el("tr");e.append(el(t,a),el(t,b),el(t,c));return e};
 ta.append(row("Per contract","At midpoint","Worst quoted fill","th"),row("Cost",usd(x.mid*100,0),usd(x.worst*100,0)),row("Most you can make",usd((x.w-x.mid)*100,0),usd((x.w-x.worst)*100,0)),row("Return if it wins",roi(x.mid),roi(x.worst)),row("Win rate to break even",pct(x.mid/x.w),x.worst>=x.w?"Cannot":pct(x.worst/x.w)));T.append(ta);
 const hr=hist(cur,x.cu,x.dte),f=el("div",null,"facts");const fact=(a,b)=>{const d=el("div");d.append(el("span",a),el("div",b,"big"));f.append(d)};fact("Market's rough odds of a full win (delta)",x.s.d?pct(x.s.d):"–");fact("How often it held this cushion, past 7 months",hr==null?"–":pct(hr));fact("Slides' win-rate target",STY[sty][5]);T.append(f);

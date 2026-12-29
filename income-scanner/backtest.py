@@ -10,6 +10,7 @@ even, so fair_roi = 1/avg_value - 1 can be compared with the ROI the strategy ad
 Assumptions: signal at the close, entry at the NEXT close; long strike 2% of spot below the
 short strike; held to expiration; no costs. The 4-hour RSI pullback is approximated with a
 daily RSI(7) below 40 while price is above its 100-day average. ATR is 14 vs 50 days.
+RSI and ATR use simple averages so that massive_sql.py can reproduce them in SQLite.
 """
 import sys
 import numpy as np
@@ -24,13 +25,13 @@ WIDTH = 0.02
 CHECKS = ["short_trend", "long_trend", "weekly", "snapback", "stabilizing"]
 
 
-def wilder(x, n):
-    return x.ewm(alpha=1 / n, adjust=False, min_periods=n).mean()
+def avg(x, n):
+    return x.rolling(n).mean()
 
 
 def rsi(c, n):
     d = c.diff()
-    up, dn = wilder(d.clip(lower=0), n), wilder(-d.clip(upper=0), n)
+    up, dn = avg(d.clip(lower=0), n), avg(-d.clip(upper=0), n)
     return 100 * up / (up + dn)
 
 
@@ -42,7 +43,7 @@ def signals(o, h, l, c):
     wk = c.index.to_period("W")
     last_week = c.groupby(wk).last().shift().reindex(wk)
     last_week.index = c.index
-    a14, a50 = wilder(tr, 14), wilder(tr, 50)
+    a14, a50 = avg(tr, 14), avg(tr, 50)
     s = {"short_trend": c > s20, "long_trend": c > s100, "weekly": c > last_week,
          "snapback": (rsi(c, 7) < 40) & (c > s100), "stabilizing": a14 < a50}
     valid = s100.notna() & a50.notna() & last_week.notna()
